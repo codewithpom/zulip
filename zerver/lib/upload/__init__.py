@@ -274,7 +274,17 @@ def sanitize_name(value: str, *, strict: bool = False) -> str:
 
     """
     if strict:
-        value = re.sub(r"[^A-Za-z0-9_ .-]", "", value).strip()
+        ascii_value = re.sub(r"[^A-Za-z0-9_ .-]", "", value).strip()
+        # A name whose stem is entirely non-ASCII, like "회의록.hwp",
+        # would be left with only its extension, which reads as a
+        # hidden file; give it a stem instead.
+        if (
+            ascii_value.startswith(".")
+            and ascii_value not in {".", ".."}
+            and not value.lstrip().startswith(".")
+        ):
+            ascii_value = "uploaded-file" + ascii_value
+        value = ascii_value
     else:
         value = unicodedata.normalize("NFKC", value)
         value = re.sub(r"[^\w\s.-]", "", value).strip()
